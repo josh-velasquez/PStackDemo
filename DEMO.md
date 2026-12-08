@@ -1,4 +1,6 @@
-# 15-minute pstack demo
+# 15-minute pstack demo (DESK-260 — SSE fanout)
+
+For the harder concurrent lost-update demo, see [DEMO2.md](./DEMO2.md).
 
 ## Run
 

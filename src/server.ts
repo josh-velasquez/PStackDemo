@@ -12,7 +12,8 @@ import {
 } from "./todos.ts";
 import { queryTodos, summarize, type Query, type SortKey, type StatusFilter } from "./query.ts";
 import type { Priority, Project } from "./todos.ts";
-import { loadTodos, saveTodos } from "./store.ts";
+import { loadTodos } from "./store.ts";
+import { applyBoardMutation } from "./board.ts";
 import { buildDemoTodos } from "./seed.ts";
 import { listAudit, recordAudit } from "./auth/audit.ts";
 import { serializeCookie } from "./auth/cookies.ts";
@@ -144,7 +145,7 @@ app.get("/api/todos", requireAuth, requirePermission("read"), (req, res) => {
   });
 });
 
-app.post("/api/todos", requireAuth, requirePermission("create"), (req: AuthedRequest, res) => {
+app.post("/api/todos", requireAuth, requirePermission("create"), async (req: AuthedRequest, res) => {
   try {
     const body = req.body as AddTodoInput;
     const project = (body.project ?? "Demo") as Project;
@@ -152,8 +153,7 @@ app.post("/api/todos", requireAuth, requirePermission("create"), (req: AuthedReq
     if (!canAccessProject(req.user, project)) {
       throw new Error(`Forbidden: no access to project ${project}`);
     }
-    const next = addTodo(loadTodos(), body);
-    saveTodos(next);
+    const next = await applyBoardMutation((todos) => addTodo(todos, body));
     recordAudit(req.user, "create", next[next.length - 1]!.text);
     broadcast({ kind: "mutation", actorUserId: req.user.id });
     res.status(201).json(payload());
@@ -163,21 +163,23 @@ app.post("/api/todos", requireAuth, requirePermission("create"), (req: AuthedReq
   }
 });
 
-app.post("/api/todos/:id/done", requireAuth, requirePermission("complete"), (req: AuthedRequest, res) => {
+app.post("/api/todos/:id/done", requireAuth, requirePermission("complete"), async (req: AuthedRequest, res) => {
   try {
     const id = Number(req.params.id);
-    const todos = loadTodos();
-    assertCanMutateTodo(req.user!, todos, id, "complete");
-    let next = completeTodo(todos, id);
-    next = applyMemberCompletionPolicy(req.user!, next, id);
-    const extras = collateralCompletions(todos, next, id);
-    saveTodos(next);
+    let extras: number[] = [];
+    // DESK-318 seat: applyBoardMutation is a racy read→write (see board.ts).
+    await applyBoardMutation((todos) => {
+      assertCanMutateTodo(req.user!, todos, id, "complete");
+      let next = completeTodo(todos, id);
+      next = applyMemberCompletionPolicy(req.user!, next, id);
+      extras = collateralCompletions(todos, next, id);
+      return next;
+    });
     recordAudit(
       req.user!,
       "complete",
       extras.length ? `todo #${id} (+${extras.length} children)` : `todo #${id}`,
     );
-    // Complete uses a dedicated fanout path (see realtime.ts) — this is the bug seat.
     broadcast({ kind: "complete", actorUserId: req.user!.id });
     res.json(payload());
   } catch (err) {
@@ -186,13 +188,13 @@ app.post("/api/todos/:id/done", requireAuth, requirePermission("complete"), (req
   }
 });
 
-app.post("/api/todos/:id/reopen", requireAuth, requirePermission("reopen"), (req: AuthedRequest, res) => {
+app.post("/api/todos/:id/reopen", requireAuth, requirePermission("reopen"), async (req: AuthedRequest, res) => {
   try {
     const id = Number(req.params.id);
-    const todos = loadTodos();
-    assertCanMutateTodo(req.user!, todos, id, "reopen");
-    const next = reopenTodo(todos, id);
-    saveTodos(next);
+    await applyBoardMutation((todos) => {
+      assertCanMutateTodo(req.user!, todos, id, "reopen");
+      return reopenTodo(todos, id);
+    });
     recordAudit(req.user!, "reopen", `todo #${id}`);
     broadcast({ kind: "mutation", actorUserId: req.user!.id });
     res.json(payload());
@@ -202,14 +204,14 @@ app.post("/api/todos/:id/reopen", requireAuth, requirePermission("reopen"), (req
   }
 });
 
-app.patch("/api/todos/:id", requireAuth, requirePermission("update"), (req: AuthedRequest, res) => {
+app.patch("/api/todos/:id", requireAuth, requirePermission("update"), async (req: AuthedRequest, res) => {
   try {
     const id = Number(req.params.id);
-    const todos = loadTodos();
-    assertCanMutateTodo(req.user!, todos, id, "update");
     const body = req.body as Partial<Todo>;
-    const next = updateTodo(todos, id, body);
-    saveTodos(next);
+    await applyBoardMutation((todos) => {
+      assertCanMutateTodo(req.user!, todos, id, "update");
+      return updateTodo(todos, id, body);
+    });
     recordAudit(req.user!, "update", `todo #${id}`);
     broadcast({ kind: "mutation", actorUserId: req.user!.id });
     res.json(payload());
@@ -219,13 +221,13 @@ app.patch("/api/todos/:id", requireAuth, requirePermission("update"), (req: Auth
   }
 });
 
-app.delete("/api/todos/:id", requireAuth, requirePermission("delete"), (req: AuthedRequest, res) => {
+app.delete("/api/todos/:id", requireAuth, requirePermission("delete"), async (req: AuthedRequest, res) => {
   try {
     const id = Number(req.params.id);
-    const todos = loadTodos();
-    assertCanMutateTodo(req.user!, todos, id, "delete");
-    const next = deleteTodo(todos, id);
-    saveTodos(next);
+    await applyBoardMutation((todos) => {
+      assertCanMutateTodo(req.user!, todos, id, "delete");
+      return deleteTodo(todos, id);
+    });
     recordAudit(req.user!, "delete", `todo #${id}`);
     broadcast({ kind: "mutation", actorUserId: req.user!.id });
     res.json(payload());
@@ -235,29 +237,29 @@ app.delete("/api/todos/:id", requireAuth, requirePermission("delete"), (req: Aut
   }
 });
 
-app.post("/api/clear-completed", requireAuth, requirePermission("clear"), (req: AuthedRequest, res) => {
-  saveTodos(clearCompleted(loadTodos()));
+app.post("/api/clear-completed", requireAuth, requirePermission("clear"), async (req: AuthedRequest, res) => {
+  await applyBoardMutation((todos) => clearCompleted(todos));
   recordAudit(req.user!, "clear", "cleared completed");
   broadcast({ kind: "mutation", actorUserId: req.user!.id });
   res.json(payload());
 });
 
-app.post("/api/seed", requireAuth, requirePermission("seed"), (req: AuthedRequest, res) => {
-  saveTodos(buildDemoTodos());
+app.post("/api/seed", requireAuth, requirePermission("seed"), async (req: AuthedRequest, res) => {
+  await applyBoardMutation(() => buildDemoTodos());
   recordAudit(req.user!, "seed", "seeded demo board");
   broadcast({ kind: "seed", actorUserId: req.user!.id });
   res.json(payload());
 });
 
-app.post("/api/reset", requireAuth, requirePermission("reset"), (req: AuthedRequest, res) => {
-  saveTodos([]);
+app.post("/api/reset", requireAuth, requirePermission("reset"), async (req: AuthedRequest, res) => {
+  await applyBoardMutation(() => []);
   recordAudit(req.user!, "reset", "reset board");
   broadcast({ kind: "seed", actorUserId: req.user!.id });
   res.json(payload());
 });
 
-// API routes own fanout. Watching the JSON file and re-broadcasting would mask
-// the complete-event subscriber bug during demos.
+// Mutates go through applyBoardMutation (DESK-318 race plant). SSE fanout stays
+// on the request path — do not watch the JSON file and re-broadcast.
 app.listen(PORT, () => {
   console.log(`Desk API → http://localhost:${PORT}`);
 });
