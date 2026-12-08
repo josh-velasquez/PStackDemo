@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Syne", "Avenir Next", sans-serif;
+  --font-sans: "Manrope", "Avenir Next", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --color-ink: #10241f;
+  --color-ink-soft: #3d564d;
+  --color-accent: #0b6b52;
+  --color-flash: #d97706;
+  --color-danger: #9b2c2c;
+  --color-high: #b42318;
+  --color-medium: #0a7ea4;
+  --color-low: #4b635a;
+}
+
+@layer base {
+  body {
+    @apply m-0 min-h-screen text-ink font-sans antialiased;
+    background:
+      radial-gradient(900px 500px at 12% -10%, rgba(11, 107, 82, 0.28), transparent 60%),
+      radial-gradient(700px 420px at 100% 8%, rgba(10, 126, 164, 0.18), transparent 55%),
+      linear-gradient(160deg, #e5f5ee 0%, #d7ebe3 48%, #d9e8f0 100%);
+  }
+}
