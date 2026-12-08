@@ -4,7 +4,6 @@ export function todayISO(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-/** Mirrors server overdue quirk for live demo highlighting. */
 export function isOverdue(todo: Todo, today = todayISO()): boolean {
   return !todo.done && Boolean(todo.due) && todo.due! < today;
 }

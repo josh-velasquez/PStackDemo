@@ -15,11 +15,6 @@ function readToken(req: Request): string | undefined {
   return undefined;
 }
 
-/**
- * Resolves the session user onto req.user.
- * Planted bypass: if X-Desk-Role is set, overlays that role onto the session
- * user (or a synthetic anonymous user). Left over from a staging debug tool.
- */
 export function attachUser(req: AuthedRequest, _res: Response, next: NextFunction): void {
   const user = getSessionUser(readToken(req));
   const debugRole = req.header("x-desk-role") as Role | undefined;

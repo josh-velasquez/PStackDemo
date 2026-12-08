@@ -180,7 +180,7 @@ export default function App() {
             Desk
           </p>
           <p className="mt-3 max-w-[42ch] text-[1.02rem] leading-snug text-ink-soft">
-            Multi-user board over SSE. Watch the Live pill on both windows when someone completes a task.
+            Multi-user board with live sync over SSE.
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <span

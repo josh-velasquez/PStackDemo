@@ -6,7 +6,6 @@ function daysFromToday(offset: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-/** Rich fixture for the live demo. Ids end up 1..6 in add order. */
 export function buildDemoTodos(): Todo[] {
   let todos: Todo[] = [];
   const rows = [
@@ -26,7 +25,7 @@ export function buildDemoTodos(): Todo[] {
     },
     {
       text: "write slides",
-      notes: "pstack 15-minute arc + backup prompts",
+      notes: "Deck outline and talking points",
       priority: "high" as const,
       project: "Demo" as const,
       due: daysFromToday(0),
@@ -40,7 +39,7 @@ export function buildDemoTodos(): Todo[] {
     },
     {
       text: "record before/after clip",
-      notes: "Two browsers: complete here, watch the other stay stale",
+      notes: "Short clip for the launch post",
       priority: "medium" as const,
       project: "Demo" as const,
       due: daysFromToday(2),
