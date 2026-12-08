@@ -67,10 +67,10 @@ export function completeTodo(todos: Todo[], id: number): Todo[] {
   if (!Number.isInteger(id) || id < 0) {
     throw new Error(`Invalid todo id: ${id}`);
   }
-  if (id >= todos.length) {
+  if (!todos.some((t) => t.id === id)) {
     throw new Error(`No todo with id ${id}`);
   }
-  return todos.map((t, i) => (i === id ? { ...t, done: true } : t));
+  return todos.map((t) => (t.id === id ? { ...t, done: true } : t));
 }
 
 export function reopenTodo(todos: Todo[], id: number): Todo[] {
@@ -85,10 +85,10 @@ export function deleteTodo(todos: Todo[], id: number): Todo[] {
   if (!Number.isInteger(id) || id < 0) {
     throw new Error(`Invalid todo id: ${id}`);
   }
-  if (id >= todos.length) {
+  if (!todos.some((t) => t.id === id)) {
     throw new Error(`No todo with id ${id}`);
   }
-  return todos.filter((_, i) => i !== id);
+  return todos.filter((t) => t.id !== id);
 }
 
 export function updateTodo(

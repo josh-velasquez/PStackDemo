@@ -2,6 +2,7 @@ export type Priority = "high" | "medium" | "low";
 export type Project = "Demo" | "Ops" | "Personal";
 export type StatusFilter = "all" | "open" | "done" | "overdue";
 export type SortKey = "id" | "due" | "priority" | "project";
+export type Role = "admin" | "member" | "viewer";
 
 export type Todo = {
   id: number;
@@ -34,4 +35,28 @@ export type AddTodoInput = {
   priority?: Priority;
   project?: Project;
   due?: string | null;
+};
+
+export type PublicUser = {
+  id: string;
+  email: string;
+  name: string;
+  role: Role;
+  projects: Project[];
+};
+
+export type DemoAccount = {
+  email: string;
+  name: string;
+  role: Role;
+  password: string;
+};
+
+export type AuditEvent = {
+  id: number;
+  at: string;
+  userId: string;
+  email: string;
+  action: string;
+  detail: string;
 };

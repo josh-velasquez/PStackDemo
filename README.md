@@ -1,12 +1,13 @@
 # pstack demo — Desk
 
-React + TypeScript + Tailwind client, Node/Express API, shared todo domain. Built for a ~15 minute [pstack](https://github.com/cursor/plugins/tree/main/pstack) demo.
+React + TypeScript + Tailwind client, Express API with cookie auth, RBAC, and **SSE live sync**.
+
+Hero bug (**DESK-260**): completing a task only notifies the acting SSE subscriber — other live sessions stay stale. Seed still fans out, so Live looks healthy. See [DEMO.md](./DEMO.md).
 
 ```bash
 npm install
-npm run dev          # web :5173, API :3847
-npm run todo -- seed
+npm run dev   # web :5173, API :3847
 npm test
 ```
 
-Planted bugs and the copy-paste bug ticket live in [DEMO.md](./DEMO.md).
+Demo with two browsers: normal (admin) + incognito (Maya).

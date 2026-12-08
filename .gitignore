@@ -1,5 +1,7 @@
 node_modules/
 dist/
 .todos.json
+.sessions.json
+.audit.json
 *.log
 .DS_Store

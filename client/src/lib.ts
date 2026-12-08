@@ -6,7 +6,7 @@ export function todayISO(): string {
 
 /** Mirrors server overdue quirk for live demo highlighting. */
 export function isOverdue(todo: Todo, today = todayISO()): boolean {
-  return !todo.done && Boolean(todo.due) && todo.due! <= today;
+  return !todo.done && Boolean(todo.due) && todo.due! < today;
 }
 
 export function filterAndSort(

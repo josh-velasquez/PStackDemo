@@ -1,7 +1,8 @@
-import type { AddTodoInput, BoardPayload } from "./types";
+import type { AddTodoInput, AuditEvent, BoardPayload, DemoAccount, PublicUser } from "./types";
 
-async function request(path: string, options?: RequestInit): Promise<BoardPayload> {
+async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(path, {
+    credentials: "include",
     headers: { "Content-Type": "application/json" },
     ...options,
   });
@@ -9,17 +10,26 @@ async function request(path: string, options?: RequestInit): Promise<BoardPayloa
   if (!res.ok) {
     throw new Error(data.error || res.statusText);
   }
-  return data as BoardPayload;
+  return data as T;
 }
 
 export const api = {
-  list: () => request("/api/todos"),
+  me: () => request<{ user: PublicUser }>("/api/auth/me"),
+  accounts: () => request<{ accounts: DemoAccount[] }>("/api/auth/accounts"),
+  login: (email: string, password: string) =>
+    request<{ user: PublicUser }>("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    }),
+  logout: () => request<{ ok: boolean }>("/api/auth/logout", { method: "POST" }),
+  audit: () => request<{ events: AuditEvent[] }>("/api/audit"),
+  list: () => request<BoardPayload>("/api/todos"),
   add: (input: AddTodoInput) =>
-    request("/api/todos", { method: "POST", body: JSON.stringify(input) }),
-  complete: (id: number) => request(`/api/todos/${id}/done`, { method: "POST" }),
-  reopen: (id: number) => request(`/api/todos/${id}/reopen`, { method: "POST" }),
-  remove: (id: number) => request(`/api/todos/${id}`, { method: "DELETE" }),
-  seed: () => request("/api/seed", { method: "POST" }),
-  reset: () => request("/api/reset", { method: "POST" }),
-  clearCompleted: () => request("/api/clear-completed", { method: "POST" }),
+    request<BoardPayload>("/api/todos", { method: "POST", body: JSON.stringify(input) }),
+  complete: (id: number) => request<BoardPayload>(`/api/todos/${id}/done`, { method: "POST" }),
+  reopen: (id: number) => request<BoardPayload>(`/api/todos/${id}/reopen`, { method: "POST" }),
+  remove: (id: number) => request<BoardPayload>(`/api/todos/${id}`, { method: "DELETE" }),
+  seed: () => request<BoardPayload>("/api/seed", { method: "POST" }),
+  reset: () => request<BoardPayload>("/api/reset", { method: "POST" }),
+  clearCompleted: () => request<BoardPayload>("/api/clear-completed", { method: "POST" }),
 };

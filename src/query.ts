@@ -23,8 +23,7 @@ export function todayISO(now = new Date()): string {
 
 export function isOverdue(todo: Todo, today = todayISO()): boolean {
   if (todo.done || !todo.due) return false;
-  // treats due-today as overdue — should be strict < today
-  return todo.due <= today;
+  return todo.due < today;
 }
 
 export function matchesQuery(todo: Todo, query: Query, today = todayISO()): boolean {

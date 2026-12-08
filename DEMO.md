@@ -7,79 +7,93 @@ npm install
 npm run dev
 ```
 
-- Web (React + Tailwind): http://localhost:5173  
-- API (Node/Express): http://localhost:3847  
+- Web: http://localhost:5173  
+- API: http://localhost:3847  
 
-## Planted bugs
+**Yes — you need SSE** for live multi-user sync without polling. Desk already uses `/api/events`. The planted bug is in *who* gets those events on complete.
 
-1. **Hero** — `completeTodo` / `deleteTodo` treat ids as **0-based array indexes**
-2. **Second** — `isOverdue` treats **due today** as overdue (`<=` instead of `<`)
+## Why two browsers
+
+Use **normal + Incognito** (separate cookie jars):
+
+| Window | Account | Role |
+|---|---|---|
+| A (normal) | `admin@desk.dev` / `desk-admin` | seeds + completes |
+| B (incognito) | `maya@desk.dev` / `desk-maya` | watches |
+
+Both should show a green **Live** pill (EventSource connected). Seed updates **both**. Complete updates **only the actor**.
+
+## Planted bug
+
+`src/realtime.ts` → `clientsToNotify`:
+
+- **Intended on complete:** notify everyone *except* the actor (they already have the POST body)
+- **Actual:** inverted — notify *only* the actor
+
+So the other window stays stale until refresh. Seed/add still fan out (Live looks fine during setup).
+
+Secondary for `/interrogate`: `X-Desk-Role` bypass in auth middleware.
 
 ---
 
-## Copy-paste prompt (bug ticket)
-
-Paste this into a new Agent chat (prefer Option+Enter on `/poteto-mode` so it stays as a Custom Mode):
+## Copy-paste prompt
 
 ```text
-/poteto-mode Fix this bug ticket against the Desk app in this repo (React + TypeScript + Tailwind client under client/, Node/Express API under src/server.ts, shared domain in src/todos.ts + src/query.ts). Repro on the real UI and API first. Fix the root cause. Prove it with the UI, curl if useful, and `npm test`. Don't stop at a green build.
+/poteto-mode Fix this bug ticket. Repro with two browsers (normal + incognito), real cookie sessions, and the SSE Live indicator. Fix the root cause in realtime fanout — not a polling hack. Prove with a two-client repro and npm test.
 
 ---
-Ticket: DESK-184
-Title: Completing a task marks the wrong row
+Ticket: DESK-260
+Title: Completing a task does not sync to other live sessions
 Severity: High
-Component: Task completion (API + shared domain)
+Component: SSE fanout / complete event routing
 Environment:
-- macOS, Node 22+
-- `npm run dev` → web http://localhost:5173 , API http://localhost:3847
-- Seeded demo board (6 tasks)
+- `npm run dev` → http://localhost:5173
+- Window A: admin@desk.dev / desk-admin (normal)
+- Window B: maya@desk.dev / desk-maya (incognito)
+- Both show Live connected
 
 Summary:
-From the Desk board, clicking Complete on task #1 ("buy milk") marks a different task complete instead. Summary counts and SSE refresh make the wrong row flash. This is customer-visible and blocks the demo.
+When Admin completes a task in window A, Maya’s board in window B does not update until hard refresh. Both sessions show Live. Seeding the board *does* appear on both windows immediately — so the socket isn’t dead; complete fanout is wrong.
 
 Steps to reproduce:
-1. From repo root, run `npm run dev` and open http://localhost:5173
-2. Click "Seed demo board"
-3. Confirm the board shows #1 buy milk, #2 walk dog, #3 write slides (plus Ops/Personal rows)
-4. Optionally filter to project "Personal" so #1 and #2 are easy to see
-5. Click Complete on #1 buy milk
-6. Observe which row is marked done and read the status line under the filters
-7. (Related) Click Delete on #1 and note whether the removed row is the one labeled #1
-8. (Related) Check the Overdue summary / Overdue filter for tasks whose due date is today
+1. Window A: sign in as admin, Seed demo board
+2. Window B: sign in as Maya (incognito) — confirm same 6 tasks appear (seed fanout works)
+3. Confirm both windows show Live
+4. Window A: Complete #1 buy milk — A updates immediately
+5. Window B: do not refresh — #1 stays open; Done count unchanged; Live still green
+6. Window B: refresh / revisit — then #1 shows done
+7. (Control) Window A: Add a new todo — Window B receives it live (mutation fanout OK)
 
 Expected:
-- Completing #1 marks only #1 done
-- Status indicates Completed #1
-- Delete #1 removes only the todo with id 1
-- Tasks due today are NOT overdue; only due date < today
+- Complete events fan out to every other subscriber
+- Actor may skip echo; everyone else must update without refresh
+- Live remains connected and last-event time advances on B when A completes
 
 Actual:
-- Completing #1 marks #2 walk dog done; status: "Asked for #1, marked #2 instead"
-- Delete by id appears to target by list index, not Todo.id
-- Overdue count includes tasks due today
+- Only the completing session reflects the change until refresh
+- Seed/add still sync, masking a total SSE outage
 
 Acceptance criteria:
-- [ ] Repro captured with UI evidence (and/or API: POST /api/seed then POST /api/todos/1/done)
-- [ ] Root cause fixed in shared domain (not a UI-only workaround)
-- [ ] Same class of bug on delete addressed if present
-- [ ] `npm test` passes for complete/delete/overdue expectations
-- [ ] After Seed, Complete #1 in the React UI marks buy milk only
+- [ ] Two-browser repro recorded
+- [ ] Root cause fixed in clientsToNotify / complete fanout
+- [ ] npm test green for realtime tests
+- [ ] After fix: A completes #1 → B updates without refresh
+- [ ] No setInterval polling workaround
 ---
 ```
 
 ---
 
-## Minute-by-minute
+## Recording script (2 windows)
 
-| Time | Move |
-|---|---|
-| 0–1 | Frame pstack; show `npm run dev` / React board |
-| 1–2.5 | Seed → Complete #1 → wrong row |
-| 2.5–9 | Paste ticket above with `/poteto-mode` |
-| 9–13 | `/interrogate` the branch (overdue / delete leftovers) |
-| 13–15 | Show fixed UI + tests |
+1. Side-by-side: A admin, B Maya (incognito)
+2. A: **Seed** → both lists fill (prove Live works)
+3. Point at both **Live** pills
+4. A: **Complete #1** → only A changes
+5. Hold on B stale + Live still green  
+6. Paste DESK-260 into `/poteto-mode`
 
-### Interrogate follow-up
+### Interrogate
 
 ```text
 /interrogate the whole branch, skeptically. don't change anything yet. no nitpicks unless it's a real bug or regression.

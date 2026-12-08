@@ -40,7 +40,7 @@ export function buildDemoTodos(): Todo[] {
     },
     {
       text: "record before/after clip",
-      notes: "Seed → Complete #1 → wrong row flashes",
+      notes: "Two browsers: complete here, watch the other stay stale",
       priority: "medium" as const,
       project: "Demo" as const,
       due: daysFromToday(2),
