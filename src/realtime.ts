@@ -12,16 +12,12 @@ export type RealtimeEvent = {
 /**
  * Who should receive a board snapshot over SSE.
  *
- * Intended for `complete`: notify every connection *except* the actor
- * (actor already applied the POST body; echo caused flicker).
- *
- * Planted bug: the filter is inverted — only the actor is notified — so other
- * users' boards stay stale until a full refresh. Seed/add/delete still fan out
- * to everyone, which makes Live look "healthy" during setup.
+ * `complete` notifies every connection *except* the actor (actor already
+ * applied the POST body; echo caused flicker). Every other kind fans out to all.
  */
 export function clientsToNotify(clients: SseClient[], event: RealtimeEvent): SseClient[] {
   if (event.kind === "complete" && event.actorUserId) {
-    return clients.filter((client) => client.userId === event.actorUserId);
+    return clients.filter((client) => client.userId !== event.actorUserId);
   }
   return [...clients];
 }
