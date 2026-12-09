@@ -57,7 +57,7 @@ function broadcast(event: RealtimeEvent): number {
   return forEachSubscriber(sseClients.values(), event, (client) => {
     const user = findUserById(client.userId);
     const snapshot = user ? boardPayloadFor(user, todos) : { todos, summary: summarize(todos) };
-    client.res.write(`data: ${JSON.stringify(snapshot)}\n\n`);
+    return client.res.write(`data: ${JSON.stringify(snapshot)}\n\n`);
   });
 }
 
