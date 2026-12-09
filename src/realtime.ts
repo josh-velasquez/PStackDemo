@@ -24,9 +24,7 @@ export function forEachSubscriber(
   const targets = clientsToNotify([...clients], event);
   let sent = 0;
   for (const client of targets) {
-    const ok = fn(client);
-    if (ok === false) break;
-    sent += 1;
+    if (fn(client) !== false) sent += 1;
   }
   return sent;
 }
