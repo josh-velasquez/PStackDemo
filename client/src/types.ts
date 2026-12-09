@@ -23,10 +23,17 @@ export type BoardSummary = {
   highOpen: number;
 };
 
+export type LiveUser = {
+  id: string;
+  name: string;
+  role: Role;
+};
+
 export type BoardPayload = {
   todos: Todo[];
   all?: Todo[];
   summary: BoardSummary;
+  liveUsers?: LiveUser[];
 };
 
 export type AddTodoInput = {

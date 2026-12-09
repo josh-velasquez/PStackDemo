@@ -5,6 +5,7 @@ import type {
   AddTodoInput,
   AuditEvent,
   BoardSummary,
+  LiveUser,
   PublicUser,
   SortKey,
   StatusFilter,
@@ -37,11 +38,16 @@ export default function App() {
   const [flashId, setFlashId] = useState<number | null>(null);
   const [live, setLive] = useState<"connecting" | "live" | "offline">("connecting");
   const [lastLiveAt, setLastLiveAt] = useState<string | null>(null);
+  const [liveUsers, setLiveUsers] = useState<LiveUser[]>([]);
 
-  const applyPayload = useCallback((data: { todos: Todo[]; all?: Todo[]; summary: BoardSummary }) => {
-    setTodos(data.all ?? data.todos);
-    setSummary(data.summary);
-  }, []);
+  const applyPayload = useCallback(
+    (data: { todos: Todo[]; all?: Todo[]; summary: BoardSummary; liveUsers?: LiveUser[] }) => {
+      setTodos(data.all ?? data.todos);
+      setSummary(data.summary);
+      if (data.liveUsers) setLiveUsers(data.liveUsers);
+    },
+    [],
+  );
 
   const setStatusMsg = (text: string, isOk = false) => {
     setMessage(text);
@@ -86,7 +92,11 @@ export default function App() {
       source = new EventSource("/api/events");
       source.onopen = () => setLive("live");
       source.onmessage = (event) => {
-        const data = JSON.parse(event.data) as { todos: Todo[]; summary: BoardSummary };
+        const data = JSON.parse(event.data) as {
+          todos: Todo[];
+          summary: BoardSummary;
+          liveUsers?: LiveUser[];
+        };
         applyPayload(data);
         setLive("live");
         setLastLiveAt(new Date().toLocaleTimeString());
@@ -215,11 +225,18 @@ export default function App() {
                 setTodos([]);
                 setSummary(null);
                 setAudit([]);
+                setLiveUsers([]);
               }}
             >
               Sign out
             </button>
           </div>
+          <p className="mt-2 font-mono text-[0.72rem] text-ink-soft">
+            Online ({liveUsers.length}):{" "}
+            {liveUsers.length
+              ? liveUsers.map((u) => (u.id === user.id ? `${u.name} (you)` : u.name)).join(" · ")
+              : "waiting for live users…"}
+          </p>
         </div>
         <Summary summary={summary} />
       </header>

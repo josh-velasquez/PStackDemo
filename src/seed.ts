@@ -10,20 +10,6 @@ export function buildDemoTodos(): Todo[] {
   let todos: Todo[] = [];
   const rows = [
     {
-      text: "buy milk",
-      notes: "Oat milk if they have it",
-      priority: "medium" as const,
-      project: "Personal" as const,
-      due: daysFromToday(0),
-    },
-    {
-      text: "walk dog",
-      notes: "Evening loop around the park",
-      priority: "low" as const,
-      project: "Personal" as const,
-      due: daysFromToday(1),
-    },
-    {
       text: "write slides",
       notes: "Deck outline and talking points",
       priority: "high" as const,
@@ -31,18 +17,32 @@ export function buildDemoTodos(): Todo[] {
       due: daysFromToday(0),
     },
     {
-      text: "check staging deploy",
-      notes: "Confirm Desk UI is up on the demo laptop",
-      priority: "high" as const,
-      project: "Ops" as const,
-      due: daysFromToday(-1),
-    },
-    {
       text: "record before/after clip",
       notes: "Short clip for the launch post",
       priority: "medium" as const,
       project: "Demo" as const,
       due: daysFromToday(2),
+    },
+    {
+      text: "polish landing copy",
+      notes: "Hero + CTA pass",
+      priority: "medium" as const,
+      project: "Demo" as const,
+      due: daysFromToday(1),
+    },
+    {
+      text: "buy milk",
+      notes: "Oat milk if they have it",
+      priority: "medium" as const,
+      project: "Personal" as const,
+      due: daysFromToday(0),
+    },
+    {
+      text: "check staging deploy",
+      notes: "Confirm Desk UI is up",
+      priority: "high" as const,
+      project: "Ops" as const,
+      due: daysFromToday(-1),
     },
     {
       text: "expense March GPU invoice",

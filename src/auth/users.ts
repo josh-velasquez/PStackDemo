@@ -36,7 +36,7 @@ const USERS: User[] = [
     email: "owen@desk.dev",
     name: "Owen Ops",
     role: "member",
-    projects: ["Ops"],
+    projects: ["Demo", "Ops"],
     password: "desk-owen",
   },
   {

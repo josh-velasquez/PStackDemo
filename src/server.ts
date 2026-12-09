@@ -48,16 +48,28 @@ let nextClientId = 1;
 /** One live stream per user — a new connect replaces any prior entry. */
 const sseClients = new Map<string, SseClient>();
 
+function liveUsers() {
+  return [...sseClients.keys()].map((userId) => {
+    const user = findUserById(userId);
+    return {
+      id: userId,
+      name: user?.name ?? userId,
+      role: user?.role ?? "viewer",
+    };
+  });
+}
+
 function httpPayload(user: NonNullable<AuthedRequest["user"]>) {
-  return boardPayloadFor(user, loadTodos());
+  return { ...boardPayloadFor(user, loadTodos()), liveUsers: liveUsers() };
 }
 
 function broadcast(event: RealtimeEvent): number {
   const todos = loadTodos();
+  const online = liveUsers();
   return forEachSubscriber(sseClients.values(), event, (client) => {
     const user = findUserById(client.userId);
-    const snapshot = user ? boardPayloadFor(user, todos) : { todos, summary: summarize(todos) };
-    return client.res.write(`data: ${JSON.stringify(snapshot)}\n\n`);
+    const board = user ? boardPayloadFor(user, todos) : { todos, summary: summarize(todos) };
+    return client.res.write(`data: ${JSON.stringify({ ...board, liveUsers: online })}\n\n`);
   });
 }
 
@@ -82,6 +94,7 @@ app.get("/api/health", (_req, res) => {
     port: PORT,
     auth: true,
     liveSubscribers: sseClients.size,
+    liveUsers: liveUsers(),
   });
 });
 
@@ -128,7 +141,6 @@ app.get("/api/events", requireAuth, requirePermission("read"), (req: AuthedReque
   res.setHeader("Cache-Control", "no-cache");
   res.setHeader("Connection", "keep-alive");
   res.flushHeaders();
-  res.write(`data: ${JSON.stringify(boardPayloadFor(req.user!, loadTodos()))}\n\n`);
 
   const client: SseClient = {
     id: nextClientId++,
@@ -136,6 +148,11 @@ app.get("/api/events", requireAuth, requirePermission("read"), (req: AuthedReque
     res,
   };
   sseClients.set(client.userId, client);
+
+  res.write(
+    `data: ${JSON.stringify({ ...boardPayloadFor(req.user!, loadTodos()), liveUsers: liveUsers() })}\n\n`,
+  );
+  broadcast({ kind: "mutation", actorUserId: req.user!.id });
 });
 
 app.get("/api/todos", requireAuth, requirePermission("read"), (req: AuthedRequest, res) => {
@@ -145,6 +162,7 @@ app.get("/api/todos", requireAuth, requirePermission("read"), (req: AuthedReques
     todos: queryTodos(scoped.todos, query),
     all: scoped.todos,
     summary: scoped.summary,
+    liveUsers: scoped.liveUsers,
     query,
   });
 });

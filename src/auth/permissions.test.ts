@@ -17,8 +17,11 @@ describe("canAccessProject", () => {
     const maya = authenticate("maya@desk.dev", "desk-maya")!;
     const owen = authenticate("owen@desk.dev", "desk-owen")!;
     expect(canAccessProject(maya, "Personal")).toBe(true);
+    expect(canAccessProject(maya, "Demo")).toBe(true);
     expect(canAccessProject(maya, "Ops")).toBe(false);
+    expect(canAccessProject(owen, "Demo")).toBe(true);
     expect(canAccessProject(owen, "Ops")).toBe(true);
+    expect(canAccessProject(owen, "Personal")).toBe(false);
   });
 });
 
