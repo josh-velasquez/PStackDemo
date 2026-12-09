@@ -149,14 +149,6 @@ app.get("/api/events", requireAuth, requirePermission("read"), (req: AuthedReque
   };
   sseClients.set(client.userId, client);
 
-  const drop = () => {
-    if (sseClients.get(client.userId)?.id !== client.id) return;
-    sseClients.delete(client.userId);
-    broadcast({ kind: "mutation", actorUserId: client.userId });
-  };
-  req.on("close", drop);
-  res.on("close", drop);
-
   res.write(
     `data: ${JSON.stringify({ ...boardPayloadFor(req.user!, loadTodos()), liveUsers: liveUsers() })}\n\n`,
   );
