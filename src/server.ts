@@ -69,7 +69,7 @@ function broadcast(event: RealtimeEvent): number {
   return forEachSubscriber(sseClients.values(), event, (client) => {
     const user = findUserById(client.userId);
     const board = user ? boardPayloadFor(user, todos) : { todos, summary: summarize(todos) };
-    return client.res.write(`data: ${JSON.stringify({ ...board, liveUsers: online })}\n\n`);
+    client.res.write(`data: ${JSON.stringify({ ...board, liveUsers: online })}\n\n`);
   });
 }
 
@@ -148,6 +148,11 @@ app.get("/api/events", requireAuth, requirePermission("read"), (req: AuthedReque
     res,
   };
   sseClients.set(client.userId, client);
+  req.on("close", () => {
+    if (sseClients.get(client.userId)?.id !== client.id) return;
+    sseClients.delete(client.userId);
+    broadcast({ kind: "mutation", actorUserId: client.userId });
+  });
 
   res.write(
     `data: ${JSON.stringify({ ...boardPayloadFor(req.user!, loadTodos()), liveUsers: liveUsers() })}\n\n`,
